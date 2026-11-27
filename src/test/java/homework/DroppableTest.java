@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import static com.codeborne.selenide.Selenide.*;
 import static com.codeborne.selenide.Condition.*;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 class DroppableTest {
 
@@ -19,48 +20,49 @@ class DroppableTest {
     void shouldDragElementIntoDroppableArea() {
         open("https://jqueryui.com/droppable/");
 
-        // Переключаемся в iframe
+        // Переключаемся в iframe с демонстрацией.
         switchTo().frame($("iframe.demo-frame"));
 
-        // Проверяем начальное состояние
+        // Проверяем начальное состояние и запоминаем координаты элемента.
         $("#draggable").shouldBe(visible);
         $("#droppable")
                 .shouldHave(text("Drop here"))
                 .shouldNotHave(cssClass("ui-state-highlight"));
 
-        // Выполняем drag-and-drop через jQuery UI
-        executeJavaScript("""
-            const draggable = $('#draggable');
-            const droppable = $('#droppable');
+        Number initialLeft = executeJavaScript(
+                "return document.querySelector('#draggable').getBoundingClientRect().left;"
+        );
+        Number initialTop = executeJavaScript(
+                "return document.querySelector('#draggable').getBoundingClientRect().top;"
+        );
 
-            const draggableOffset = draggable.offset();
-            const droppableOffset = droppable.offset();
+        // Выполняем перетаскивание средствами браузерных Actions.
+        actions()
+                .dragAndDrop($("#draggable"), $("#droppable"))
+                .perform();
 
-            draggable.trigger({
-                type: 'mousedown',
-                which: 1,
-                pageX: draggableOffset.left + 10,
-                pageY: draggableOffset.top + 10
-            });
-
-            draggable.trigger({
-                type: 'mousemove',
-                which: 1,
-                pageX: droppableOffset.left + 10,
-                pageY: droppableOffset.top + 10
-            });
-
-            draggable.trigger({
-                type: 'mouseup',
-                which: 1,
-                pageX: droppableOffset.left + 10,
-                pageY: droppableOffset.top + 10
-            });
-        """);
-
-        // Проверяем результат перемещения
+        // Проверяем, что целевая область приняла элемент.
         $("#droppable")
                 .shouldHave(cssClass("ui-state-highlight"))
                 .shouldHave(text("Dropped!"));
+
+        // Проверяем фактическое изменение положения перетаскиваемого элемента.
+        Number finalLeft = executeJavaScript(
+                "return document.querySelector('#draggable').getBoundingClientRect().left;"
+        );
+        Number finalTop = executeJavaScript(
+                "return document.querySelector('#draggable').getBoundingClientRect().top;"
+        );
+
+        assertNotEquals(
+                initialLeft.doubleValue(),
+                finalLeft.doubleValue(),
+                "Элемент должен изменить положение по горизонтали после перетаскивания"
+        );
+        assertNotEquals(
+                initialTop.doubleValue(),
+                finalTop.doubleValue(),
+                "Элемент должен изменить положение по вертикали после перетаскивания"
+        );
     }
 }
